@@ -50,12 +50,12 @@ move /y dt.exe "%GOBIN%\dt.exe" >nul
 
 REM Verify
 where dt >nul 2>nul
-if errorlevel 0 (
-    echo.
-    echo ✅ Install OK! Restart terminal, then try: dt
-) else (
+if errorlevel 1 (
     echo.
     echo ⚠️  dt not in PATH yet. Restart terminal ^& add %GOBIN% to PATH first.
+) else (
+    echo.
+    echo ✅ Install OK! Restart terminal, then try: dt
 )
 
 endlocal

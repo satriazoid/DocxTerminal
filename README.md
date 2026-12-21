@@ -10,7 +10,7 @@ Cheat sheet Markdown berbasis terminal dengan antarmuka TUI dan CLI. Menyimpan d
 - **File-Based Storage**: Setiap dokumen disimpan sebagai file `.md` terpisah di `~/.docxterminal/`.
 - **Editor Fleksibel**: Mendukung `$EDITOR`, `$VISUAL`, `vim`, `nano`, atau `notepad` (Windows).
 - **Rendering Indah**: Render Markdown otomatis dengan Glamour (mendukung tema terang/gelap dan wrapping responsif).
-- **Seed Template**: Tersedia template awal untuk `git`, `npm`, `pnpm`, dan `yarn`.
+- **Seed Template**: Tersedia template awal untuk `git`, `npm`, `pnpm`, `yarn`, `docker`, `podman`, dan `ssh`.
 - **Keamanan**: Validasi nama file untuk mencegah path traversal.
 
 ## Instalasi
@@ -75,8 +75,9 @@ dt
 
 | Tombol | Aksi |
 | :--- | :--- |
-| `j` / `k` atau `↓` / `↑` | Navigasi daftar |
+| `j` / `k` atau `↓` / `↑` | Navigasi daftar / scroll dokumen |
 | `Enter` | Pilih dokumen / Konfirmasi |
+| `/` | Cari dokumen (filter nama) |
 | `e` | Edit dokumen (saat mode lihat) |
 | `y` / `n` | Konfirmasi hapus |
 | `q` / `Esc` | Kembali / Keluar |
@@ -88,6 +89,8 @@ dt
 - **Edit**: Memilih dokumen yang ada untuk diedit.
 - **Delete**: Menghapus dokumen dengan konfirmasi.
 - **Quit**: Keluar dari aplikasi.
+
+Tekan `/` di layar list/edit/delete untuk memfilter nama dokumen, `Esc` untuk membatalkan filter.
 
 ### Mode CLI (Perintah Langsung)
 
@@ -104,6 +107,22 @@ dt help              # Menampilkan bantuan perintah
 
 **Alias Tersedia:** `ls`, `cat`, `rm`.
 
+`dt list` menampilkan kolom nama, ukuran, dan judul (heading pertama) tiap dokumen:
+
+```text
+docker  2.7K  Docker
+git     3.2K  Git
+```
+
+Perintah `dt show` mencetak markdown mentah, cocok untuk di-pipe: `dt show git | grep branch`.
+
+### Versi & Bantuan
+
+```bash
+dt --version         # cetak versi
+dt help              # tampilkan bantuan
+```
+
 ## Penyimpanan & Struktur Data
 
 Dokumen disimpan secara lokal di direktori berikut:
@@ -116,7 +135,10 @@ Dokumen disimpan secara lokal di direktori berikut:
 ├── git.md
 ├── npm.md
 ├── pnpm.md
-└── yarn.md
+├── yarn.md
+├── docker.md
+├── podman.md
+└── ssh.md
 ```
 
 > **Catatan:** Template seed akan otomatis dibuat saat pertama kali dijalankan jika folder kosong. Dokumen yang sudah ada tidak akan ditimpa. Anda juga dapat mengedit file `.md` secara langsung menggunakan editor eksternal; perubahan akan terbaca oleh TUI/CLI.
@@ -138,7 +160,10 @@ DocxTerminal/
 │   ├── git.md
 │   ├── npm.md
 │   ├── pnpm.md
-│   └── yarn.md
+│   ├── yarn.md
+│   ├── docker.md
+│   ├── podman.md
+│   └── ssh.md
 ├── .image/          # Aset gambar untuk README
 └── README.md
 ```

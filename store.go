@@ -38,7 +38,7 @@ func OpenStore() (*Store, error) {
 		return nil, err
 	}
 	s := &Store{Dir: dir}
-	
+
 	if err := s.syncSeeds(); err != nil {
 		fmt.Fprintln(os.Stderr, "warning: seed sync failed:", err)
 	}
@@ -53,13 +53,13 @@ func (s *Store) syncSeeds() error {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") {
 			continue
 		}
-		
+
 		dst := filepath.Join(s.Dir, e.Name())
-		
+
 		if _, err := os.Stat(dst); err == nil {
 			continue
 		}
-		
+
 		b, err := seedFS.ReadFile("seeds/" + e.Name())
 		if err != nil {
 			return err
@@ -102,6 +102,54 @@ func (s *Store) List() ([]string, error) {
 	}
 	sort.Strings(out)
 	return out, nil
+}
+
+type Info struct {
+	Name  string
+	Title string
+	Size  int64
+}
+
+func (s *Store) Info(name string) (Info, error) {
+	p, err := s.path(name)
+	if err != nil {
+		return Info{}, err
+	}
+	fi, err := os.Stat(p)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return Info{}, fmt.Errorf("%s: not found", name)
+		}
+		return Info{}, err
+	}
+	in := Info{
+		Name: strings.TrimSuffix(filepath.Base(p), ".md"),
+		Size: fi.Size(),
+	}
+	if b, err := os.ReadFile(p); err == nil {
+		in.Title = firstHeading(string(b))
+	}
+	return in, nil
+}
+
+func firstHeading(src string) string {
+	inFence := false
+	for _, line := range strings.Split(src, "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~") {
+			inFence = !inFence
+			continue
+		}
+		if inFence {
+			continue
+		}
+		if rest, ok := strings.CutPrefix(line, "# "); ok {
+			if t := strings.TrimSpace(rest); t != "" {
+				return t
+			}
+		}
+	}
+	return ""
 }
 
 func (s *Store) Read(name string) (string, error) {

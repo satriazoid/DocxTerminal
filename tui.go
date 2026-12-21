@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/textinput"
@@ -41,14 +42,14 @@ var (
 	cWarn   = lipgloss.Color("203")
 	cOk     = lipgloss.Color("114")
 
-	stTitle  = lipgloss.NewStyle().Bold(true).Foreground(cAccent)
-	stMuted  = lipgloss.NewStyle().Foreground(cMuted)
-	stSel    = lipgloss.NewStyle().Foreground(cAccent).Background(cSelBg).Bold(true)
-	stNorm   = lipgloss.NewStyle().Foreground(cText)
-	stErr    = lipgloss.NewStyle().Foreground(cWarn).Bold(true)
-	stOk     = lipgloss.NewStyle().Foreground(cOk)
-	stHelp   = lipgloss.NewStyle().Foreground(cMuted)
-	stSearch = lipgloss.NewStyle().Foreground(cAccent).Bold(true)
+	stTitle   = lipgloss.NewStyle().Bold(true).Foreground(cAccent)
+	stMuted   = lipgloss.NewStyle().Foreground(cMuted)
+	stSel     = lipgloss.NewStyle().Foreground(cAccent).Background(cSelBg).Bold(true)
+	stNorm    = lipgloss.NewStyle().Foreground(cText)
+	stErr     = lipgloss.NewStyle().Foreground(cWarn).Bold(true)
+	stOk      = lipgloss.NewStyle().Foreground(cOk)
+	stHelp    = lipgloss.NewStyle().Foreground(cMuted)
+	stSearch  = lipgloss.NewStyle().Foreground(cAccent).Bold(true)
 	stContent = lipgloss.NewStyle().PaddingLeft(2)
 )
 
@@ -273,7 +274,7 @@ func (m tui) enter() (tea.Model, tea.Cmd) {
 			m.status = "empty"
 			return m, nil
 		}
-		name := filtered[m.cursor]
+		name := filtered[m.clamp(filtered)]
 		body, err := m.store.Read(name)
 		if err != nil {
 			m.status = err.Error()
@@ -290,18 +291,28 @@ func (m tui) enter() (tea.Model, tea.Cmd) {
 			m.status = "empty"
 			return m, nil
 		}
-		return m.openEditor(filtered[m.cursor])
+		return m.openEditor(filtered[m.clamp(filtered)])
 	case screenDelete:
 		filtered := m.filteredDocs()
 		if len(filtered) == 0 {
 			m.status = "empty"
 			return m, nil
 		}
-		m.pending = filtered[m.cursor]
+		m.pending = filtered[m.clamp(filtered)]
 		m.confirm = "delete " + m.pending + "?"
 		m.screen = screenConfirm
 	}
 	return m, nil
+}
+
+func (m tui) clamp(items []string) int {
+	if m.cursor < 0 {
+		return 0
+	}
+	if m.cursor >= len(items) {
+		return len(items) - 1
+	}
+	return m.cursor
 }
 
 func (m tui) openEditor(name string) (tea.Model, tea.Cmd) {
@@ -399,39 +410,17 @@ func (m tui) View() string {
 	if m.w == 0 {
 		return "loading..."
 	}
-	banner := stTitle.Render(logo)
-	header := banner + "\n" + stMuted.Render("  markdown cheat sheets  ·  ~/.docxterminal")
+	header := m.banner()
 	body := ""
 	switch m.screen {
 	case screenMenu:
 		body = m.renderChoices(m.menu)
 	case screenList:
-		title := "list"
-		if m.searchMode || m.searchQuery != "" {
-			title += " " + stSearch.Render("/"+m.searchQuery)
-			if m.searchMode {
-				title += stMuted.Render("▍") // kursor berkedip
-			}
-		}
-		body = stMuted.Render(title) + "\n" + m.renderDocs()
+		body = m.listView("list")
 	case screenEditPick:
-		title := "edit — pick"
-		if m.searchMode || m.searchQuery != "" {
-			title += " " + stSearch.Render("/"+m.searchQuery)
-			if m.searchMode {
-				title += stMuted.Render("▍")
-			}
-		}
-		body = stMuted.Render(title) + "\n" + m.renderDocs()
+		body = m.listView("edit — pick")
 	case screenDelete:
-		title := "delete — pick"
-		if m.searchMode || m.searchQuery != "" {
-			title += " " + stSearch.Render("/"+m.searchQuery)
-			if m.searchMode {
-				title += stMuted.Render("▍")
-			}
-		}
-		body = stMuted.Render(title) + "\n" + m.renderDocs()
+		body = m.listView("delete — pick")
 	case screenAdd:
 		body = stMuted.Render("add") + "\n\n" + m.input.View()
 	case screenView:
@@ -444,11 +433,18 @@ func (m tui) View() string {
 	if status == "" {
 		status = " "
 	}
-	help := m.help()
 
 	content := stContent.Render(header + "\n\n" + body)
+	footer := stOk.Render(status) + "\n" + stHelp.Render(m.help())
+	return m.fill(content, 2, footer)
+}
 
-	return content + "\n" + stOk.Render(status) + "\n" + stHelp.Render(help)
+func (m tui) fill(content string, reserved int, footer string) string {
+	used := strings.Count(content, "\n") + reserved
+	if m.h > 0 && used < m.h {
+		content += strings.Repeat("\n", m.h-used)
+	}
+	return content + "\n" + footer
 }
 
 func (m tui) renderChoices(items []string) string {
@@ -465,15 +461,56 @@ func (m tui) renderChoices(items []string) string {
 	return b.String()
 }
 
-func (m tui) renderDocs() string {
-	filtered := m.filteredDocs()
-	if len(filtered) == 0 {
-		if m.searchQuery != "" {
-			return stMuted.Render("\n(no match for \"" + m.searchQuery + "\")")
-		}
-		return stMuted.Render("\n(no documents)")
+func (m tui) banner() string {
+	sub := fmt.Sprintf("markdown cheat sheets  ·  %s  ·  v%s", shortDir(m.store.Dir), appVersion)
+	if m.w < logoWidth+4 {
+		return stTitle.Render("DocxTerminal") + "\n" + stMuted.Render("  "+sub)
 	}
-	return m.renderChoices(filtered)
+	return stTitle.Render(logo) + "\n" + stMuted.Render("  "+sub)
+}
+
+const logoWidth = 63
+
+func shortDir(dir string) string {
+	home, err := os.UserHomeDir()
+	if err == nil {
+		if rel, err := filepath.Rel(home, dir); err == nil && !strings.HasPrefix(rel, "..") {
+			return filepath.Join("~", rel)
+		}
+	}
+	return dir
+}
+
+func (m tui) listView(title string) string {
+	if m.searchMode || m.searchQuery != "" {
+		title += " " + stSearch.Render("/"+m.searchQuery)
+		if m.searchMode {
+			title += stMuted.Render("▍")
+		}
+	}
+	docs := m.filteredDocs()
+	head := stMuted.Render(fmt.Sprintf("%-2s%-24s %6s", "", "name", "size"))
+	rows := []string{stMuted.Render(title), head}
+	if len(docs) == 0 {
+		msg := "(no documents)"
+		if m.searchQuery != "" {
+			msg = "(no match for \"" + m.searchQuery + "\")"
+		}
+		rows = append(rows, stMuted.Render(msg))
+		return strings.Join(rows, "\n")
+	}
+	for i, name := range docs {
+		cur, style := "  ", stNorm
+		if i == m.cursor {
+			cur, style = "▸ ", stSel
+		}
+		size := ""
+		if in, err := m.store.Info(name); err == nil {
+			size = humanSize(in.Size)
+		}
+		rows = append(rows, style.Render(fmt.Sprintf("%s%-24s %6s", cur, name, size)))
+	}
+	return strings.Join(rows, "\n")
 }
 
 func (m tui) help() string {
@@ -509,9 +546,4 @@ func runTUI(s *Store) error {
 	p := tea.NewProgram(newTUI(s), tea.WithAltScreen())
 	_, err := p.Run()
 	return err
-}
-
-func die(err error) {
-	fmt.Fprintln(os.Stderr, err)
-	os.Exit(1)
 }

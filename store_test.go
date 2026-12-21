@@ -94,3 +94,34 @@ func TestPathTraversal(t *testing.T) {
 		t.Fatal("traversal allowed")
 	}
 }
+
+func TestInfo(t *testing.T) {
+	s := testStore(t)
+	if err := s.Create("git"); err != nil {
+		t.Fatal(err)
+	}
+	in, err := s.Info("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in.Name != "git" || in.Title != "git" || in.Size <= 0 {
+		t.Fatalf("info: %+v", in)
+	}
+	if _, err := s.Info("missing"); err == nil {
+		t.Fatal("expected not found")
+	}
+}
+
+func TestFirstHeading(t *testing.T) {
+	cases := map[string]string{
+		"# Git\n\nbody\n":       "Git",
+		"intro\n# Title here\n": "Title here",
+		"no heading\n":          "",
+		"```markdown\n# X\n```": "",
+	}
+	for src, want := range cases {
+		if got := firstHeading(src); got != want {
+			t.Fatalf("%q: got %q want %q", src, got, want)
+		}
+	}
+}
