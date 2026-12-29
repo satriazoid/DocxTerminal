@@ -465,10 +465,20 @@ func (m tui) renderChoices(items []string) string {
 	return b.String()
 }
 
+const logo = `
+ ▄▄▄▄· ▪  ▄▄▄▄▄▄▄▄▄· ▄▄▄▄· ▄ •▄ ▪   ▄▄· ▄▄▄▄▄▄▄▄
+ ▀▄▄▌▪██ •██• ▀▄▄▄·▐█ ▀█▪█▌▄▌▪██ ▪ ██• ██• ██
+ ▐▀▀▄▐█ ▌█▌▐█·▄▀▀▀█▄█▀▀▀ ▀▐▀▀▄ ▐█· ▐█·▐█▌▐▌▐█·
+ ▐█•█▌▐█▌▐▌▐█▄▄▐█•█▌▐█•█▌▐█•█▌▐█▌▐█•█▌▐█▄▄▐█▌
+.▀  ▀ ▀▀▀ ▀▀▀ .▀  ▀.▀  ▀.▀  ▀ ▀▀▀ ▀  ▀ ▀▀▀`
+
 func (m tui) header() string {
 	brand := stTitle.Render("dt") + stBar.Render(" · ") +
 		stTitle.Render("DocxTerminal")
 	sub := stDim.Render("markdown cheat sheets  ·  " + shortDir(m.store.Dir) + "  ·  v" + appVersion)
+	if m.w >= 50 {
+		return stTitle.Render(logo) + "\n" + brand + "\n" + sub
+	}
 	return brand + "\n" + sub
 }
 
