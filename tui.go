@@ -27,16 +27,10 @@ const (
 
 type editorDoneMsg struct{ err error }
 
-const logo = `
-  ____             _____                    _             _
- |  _ \  ___   ___|_   _|__ _ __ _ __ ___ (_)_ __   __ _| |
- | | | |/ _ \ / __| | |/ _ \ '__| '_ \ _ \| | '_ \ / _' | |
- | |_| | (_) | (__  | |  __/ |  | | | | | | | | | | (_| | |
- |____/ \___/ \___| |_|\___|_|  |_| |_| |_|_|_| |_|\__,_|_|`
-
 var (
 	cAccent = lipgloss.Color("81")
-	cMuted  = lipgloss.Color("240")
+	cBorder = lipgloss.Color("240")
+	cMuted  = lipgloss.Color("245")
 	cText   = lipgloss.Color("252")
 	cSelBg  = lipgloss.Color("236")
 	cWarn   = lipgloss.Color("203")
@@ -44,6 +38,7 @@ var (
 
 	stTitle   = lipgloss.NewStyle().Bold(true).Foreground(cAccent)
 	stMuted   = lipgloss.NewStyle().Foreground(cMuted)
+	stDim     = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
 	stSel     = lipgloss.NewStyle().Foreground(cAccent).Background(cSelBg).Bold(true)
 	stNorm    = lipgloss.NewStyle().Foreground(cText)
 	stErr     = lipgloss.NewStyle().Foreground(cWarn).Bold(true)
@@ -51,6 +46,7 @@ var (
 	stHelp    = lipgloss.NewStyle().Foreground(cMuted)
 	stSearch  = lipgloss.NewStyle().Foreground(cAccent).Bold(true)
 	stContent = lipgloss.NewStyle().PaddingLeft(2)
+	stBar     = lipgloss.NewStyle().Foreground(cText).Bold(true)
 )
 
 type tui struct {
@@ -169,6 +165,14 @@ func (m tui) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		switch msg.String() {
+		case "1", "2", "3", "4", "5":
+			if m.screen == screenMenu {
+				n := int(msg.String()[0] - '1')
+				if n < len(m.menu) {
+					m.cursor = n
+					return m.enter()
+				}
+			}
 		case "ctrl+c":
 			return m, tea.Quit
 		case "q", "esc":
@@ -410,7 +414,7 @@ func (m tui) View() string {
 	if m.w == 0 {
 		return "loading..."
 	}
-	header := m.banner()
+	header := m.header()
 	body := ""
 	switch m.screen {
 	case screenMenu:
@@ -461,15 +465,12 @@ func (m tui) renderChoices(items []string) string {
 	return b.String()
 }
 
-func (m tui) banner() string {
-	sub := fmt.Sprintf("markdown cheat sheets  ·  %s  ·  v%s", shortDir(m.store.Dir), appVersion)
-	if m.w < logoWidth+4 {
-		return stTitle.Render("DocxTerminal") + "\n" + stMuted.Render("  "+sub)
-	}
-	return stTitle.Render(logo) + "\n" + stMuted.Render("  "+sub)
+func (m tui) header() string {
+	brand := stTitle.Render("dt") + stBar.Render(" · ") +
+		stTitle.Render("DocxTerminal")
+	sub := stDim.Render("markdown cheat sheets  ·  " + shortDir(m.store.Dir) + "  ·  v" + appVersion)
+	return brand + "\n" + sub
 }
-
-const logoWidth = 63
 
 func shortDir(dir string) string {
 	home, err := os.UserHomeDir()
@@ -489,7 +490,7 @@ func (m tui) listView(title string) string {
 		}
 	}
 	docs := m.filteredDocs()
-	head := stMuted.Render(fmt.Sprintf("%-2s%-24s %6s", "", "name", "size"))
+	head := stDim.Render(fmt.Sprintf("%-2s%-24s %6s", "", "name", "size"))
 	rows := []string{stMuted.Render(title), head}
 	if len(docs) == 0 {
 		msg := "(no documents)"
@@ -516,7 +517,7 @@ func (m tui) listView(title string) string {
 func (m tui) help() string {
 	switch m.screen {
 	case screenMenu:
-		return "j/k move · enter · q quit"
+		return "1-5 select · j/k move · q quit"
 	case screenList:
 		if m.searchMode {
 			return "type to filter · enter done · esc cancel"
