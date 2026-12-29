@@ -32,7 +32,7 @@ claude -r "session-id"                   # Resume session by ID/name
 --dangerously-skip-permissions           # Bypass semua permission check
 --allowedTools, --allowed-tools <tools>  # "Bash(git *) Edit"
 --disallowedTools, --disallowed-tools <tools>
---tools <tools>                         # "" none, "default", atau nama tool
+--tools <tools>                          # "" none, "default", atau nama tool
 --add-dir <directories...>               # Directory tambahan
 --append-system-prompt <prompt>          # Tambah teks ke system prompt
 --system-prompt <prompt>                 # Ganti system prompt sesi
