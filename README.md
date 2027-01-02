@@ -10,7 +10,7 @@ Cheat sheet Markdown berbasis terminal dengan antarmuka TUI dan CLI. Menyimpan d
 - **File-Based Storage**: Setiap dokumen disimpan sebagai file `.md` terpisah di `~/.docxterminal/`.
 - **Editor Fleksibel**: Mendukung `$EDITOR`, `$VISUAL`, `vim`, `nano`, atau `notepad` (Windows).
 - **Rendering Indah**: Render Markdown otomatis dengan Glamour (mendukung tema terang/gelap dan wrapping responsif).
-- **Seed Template**: Tersedia template awal untuk `git`, `npm`, `pnpm`, `yarn`, `docker`, `podman`, dan `ssh`.
+- **Seed Template**: Tersedia template awal untuk `git`, `npm`, `pnpm`, `yarn`, `docker`, `podman`, `ssh`, dan `micro`.
 - **Keamanan**: Validasi nama file untuk mencegah path traversal.
 
 ## Instalasi
@@ -138,7 +138,8 @@ Dokumen disimpan secara lokal di direktori berikut:
 ├── yarn.md
 ├── docker.md
 ├── podman.md
-└── ssh.md
+├── ssh.md
+└── micro.md
 ```
 
 > **Catatan:** Template seed akan otomatis dibuat saat pertama kali dijalankan jika folder kosong. Dokumen yang sudah ada tidak akan ditimpa. Anda juga dapat mengedit file `.md` secara langsung menggunakan editor eksternal; perubahan akan terbaca oleh TUI/CLI.
@@ -163,7 +164,8 @@ DocxTerminal/
 │   ├── yarn.md
 │   ├── docker.md
 │   ├── podman.md
-│   └── ssh.md
+│   ├── ssh.md
+│   └── micro.md
 ├── .image/          # Aset gambar untuk README
 └── README.md
 ```
